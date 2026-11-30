@@ -5,11 +5,28 @@ runs:
   using: composite
   steps:
     - name: Set Up Python 🐍
+      if: runner.environment == 'github-hosted'
       uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
       with:
         python-version: 3.12
         cache: pip
         cache-dependency-path: requirements-dev.txt
+
+    # setup-python has no builds for the Ubuntu release of every self-hosted
+    # runner, and a runner keeps its tool cache between jobs. There, use
+    # Python 3.12 from uv in a job-local virtualenv instead.
+    - name: Set Up uv 🐍
+      if: runner.environment != 'github-hosted'
+      uses: astral-sh/setup-uv@1c37ad07a6a961277cf70c0d37d6f313000f5884 # v10.3.0
+      with:
+        enable-cache: false
+
+    - name: Set Up Python in a virtualenv 🐍
+      if: runner.environment != 'github-hosted'
+      run: |
+        uv venv --seed --python 3.12 "$RUNNER_TEMP/venv"
+        echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+      shell: bash
 
     - name: Install Dev Dependencies 📦
       run: pip install -r requirements-dev.txt

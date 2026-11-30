@@ -3,8 +3,8 @@
 .PHONY: docs help
 
 SHELL:=bash
-REGISTRY?=quay.io
-OWNER?=jupyter
+REGISTRY?=ghcr.io
+OWNER?=vantagecompute
 # The full image reference, only used in the per-image targets, as it depends on the target name
 IMG=$(REGISTRY)/$(OWNER)/$(notdir $@)
 
@@ -68,7 +68,7 @@ help:
 build/%: DOCKER_BUILD_ARGS?=
 # By default, use the sha-pinned root image from the Dockerfile stage
 build/%: ROOT_IMAGE?=default_root_image
-build/%: PYTHON_VERSION?=3.13
+build/%: PYTHON_VERSION?=3.14
 build/%: ## build the latest image for a stack using the system's architecture
 	$(CONTAINER_CLI) build $(DOCKER_BUILD_ARGS) \
 	  --tag "$(IMG)" \

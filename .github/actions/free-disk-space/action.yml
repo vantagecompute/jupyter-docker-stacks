@@ -4,16 +4,21 @@ description: "A GitHub Action to free up disk space on an Ubuntu GitHub Actions 
 runs:
   using: "composite"
   steps:
+    # Only GitHub-hosted runners carry these preinstalled toolchains. On a
+    # self-hosted runner this would delete the runner's own tools.
     - name: Install cargo-binstall 📦
+      if: runner.environment == 'github-hosted'
       uses: cargo-bins/cargo-binstall@4b6fa09d0d1ef9740a0c332e31b9ae336f97efa0 # v1.28.0
 
     - name: Installing rmz
+      if: runner.environment == 'github-hosted'
       shell: bash
       run: |
         cargo binstall -qy rmz
         ln -s ~/.cargo/bin/rmz /usr/local/bin/rmz
 
     - name: Freeing up disk space
+      if: runner.environment == 'github-hosted'
       shell: bash
       run: |
         sudo rmz -f /usr/local/lib/android || true

@@ -141,7 +141,6 @@ It contains:
 - Everything in `jupyter/minimal-notebook` and its ancestor images
 - The [Julia](https://julialang.org/) compiler and base environment
 - [IJulia](https://github.com/JuliaLang/IJulia.jl) to support Julia code in Jupyter notebook
-- [Pluto.jl](https://plutojl.org/) reactive Julia notebook interface, made accessible with [jupyter-pluto-proxy](https://github.com/yuvipanda/jupyter-pluto-proxy)
 - [HDF5](https://github.com/JuliaIO/HDF5.jl) package
 
 ### jupyter/scipy-notebook
@@ -253,13 +252,11 @@ It contains:
 
 ### CUDA enabled variants
 
-We provide CUDA accelerated versions of the `pytorch-notebook` and `tensorflow-notebook` images.
-Prepend a CUDA prefix (versioned prefix like `cuda12-` for `pytorch-notebook` or just `cuda-` for `tensorflow-notebook`) to the image tag
-to allow PyTorch or TensorFlow operations to use compatible NVIDIA GPUs for accelerated computation.
-We only build `pytorch-notebook` for the last two major versions of CUDA.
-The `tensorflow-notebook` image only supports the latest CUDA version listed in the [officially tested build configurations](https://www.tensorflow.org/install/source#gpu).
+We provide a CUDA 13 accelerated version of the `pytorch-notebook` image.
+Prepend `cuda13-` to the image tag to allow PyTorch operations to use compatible NVIDIA GPUs
+for accelerated computation. It needs a host NVIDIA driver new enough for CUDA 13 (580 or newer).
 
-For example, you could use the image `quay.io/jupyter/pytorch-notebook:cuda12-python-3.13.14` or `quay.io/jupyter/tensorflow-notebook:cuda-latest`.
+For example, you could use the image `ghcr.io/vantagecompute/pytorch-notebook:cuda13-ubuntu-26.04`.
 
 ### Image Relationships
 
@@ -274,8 +271,8 @@ flowchart TD
     minimal-notebook --> scipy-notebook
     minimal-notebook --> r-notebook
     minimal-notebook --> julia-notebook
-    scipy-notebook --> tensorflow-notebook["tensorflow-notebook<br>+cuda variant"]
-    scipy-notebook --> pytorch-notebook["pytorch-notebook<br>+cuda12/cuda13 variants"]
+    scipy-notebook --> tensorflow-notebook
+    scipy-notebook --> pytorch-notebook["pytorch-notebook<br>+cuda13 variant"]
     scipy-notebook --> datascience-notebook
     scipy-notebook --> pyspark-notebook
     pyspark-notebook --> all-spark-notebook

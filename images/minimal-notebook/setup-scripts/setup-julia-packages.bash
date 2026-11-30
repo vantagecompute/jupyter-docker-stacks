@@ -32,11 +32,19 @@ import Pkg;
 Pkg.update();
 Pkg.add([
     "HDF5",
-    "IJulia",
-    "Pluto"
+    "IJulia"
 ]);
 Pkg.precompile();
 '
+
+# The installed packages' docs, tests and generators ship Manifest.toml
+# lockfiles of their own development environments, pinning old JLLs (MbedTLS,
+# LibCURL, ImageMagick, ...). Julia never loads them: packages resolve through
+# the environment in ${JULIA_PKGDIR}/environments. Vulnerability scanners read
+# every lockfile as installed packages, though, so remove them, keeping the
+# real environments. (setup_julia.py does the same for Julia's own tree.)
+find "${JULIA_PKGDIR}/packages" \
+    -type f \( -name 'Manifest.toml' -o -name 'Manifest-v*.toml' \) -print -delete
 
 # Move the kernelspec out of ${HOME} to the system share location.
 # Avoids problems with runtime UID change not taking effect properly
@@ -45,10 +53,3 @@ mv "${HOME}/.local/share/jupyter/kernels/julia"* "${CONDA_DIR}/share/jupyter/ker
 chmod -R go+rx "${CONDA_DIR}/share/jupyter"
 rm -rf "${HOME}/.local"
 fix-permissions "${JULIA_PKGDIR}" "${CONDA_DIR}/share/jupyter"
-
-# Install jupyter-pluto-proxy to get Pluto to work on JupyterHub
-mamba install --yes \
-    'jupyter-pluto-proxy' &&
-    mamba clean --all -f -y &&
-    fix-permissions "${CONDA_DIR}" &&
-    fix-permissions "/home/${NB_USER}"
