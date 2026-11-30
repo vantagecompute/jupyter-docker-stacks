@@ -32,6 +32,7 @@ jobs:
     runs-on: ${{ vars.USE_SELF_HOSTED_RUNNERS == 'true' && fromJSON(vars.SELF_HOSTED_RUNS_ON || '{"group":"vantage-eng","labels":["X64"]}') || 'ubuntu-26.04' }}
     permissions:
       contents: read
+      id-token: write
       packages: write
     timeout-minutes: ${{ inputs.timeout-minutes }}
     strategy:
@@ -56,6 +57,9 @@ jobs:
 
       - name: Login to Registry 🔐
         if: env.PUSH_TO_REGISTRY == 'true'
+        env:
+          REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+          REGISTRY_TOKEN: ${{ secrets.REGISTRY_TOKEN }}
         run: |
           echo "${{ github.token }}" | docker login ${{ env.REGISTRY }} \
             --username ${{ github.actor }} \
@@ -67,7 +71,27 @@ jobs:
         if: env.PUSH_TO_REGISTRY == 'true'
         run: |
           docker push --all-tags ${{ env.REGISTRY }}/${{ env.OWNER }}/${{ inputs.image }} || \
-          docker push --all-tags ${{ env.REGISTRY }}/${{ env.OWNER }}/${{ inputs.image }}
+          (sleep 10 && \
+          docker push --all-tags ${{ env.REGISTRY }}/${{ env.OWNER }}/${{ inputs.image }})
+        shell: bash
+
+      - name: Install Cosign 🔏
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Calculate image ref 🔑
+        run: |
+          IMAGE_REF=$(python3 -m tagging.apps.calculate_image_ref \
+            --image ${{ inputs.image }} \
+            --variant ${{ inputs.variant }} \
+            --platform ${{ matrix.platform }} \
+            --tags-dir /tmp/jupyter/tags/)
+          echo "IMAGE_REF=${IMAGE_REF}" >> "${GITHUB_ENV}"
+        shell: bash
+
+      # The bundle format stores the signature using OCI 1.1 referrers and requires cosign v3+ to verify
+      - name: Sign single platform image with Cosign 🔏
+        if: env.PUSH_TO_REGISTRY == 'true'
+        run: cosign sign --yes --new-bundle-format=true "${IMAGE_REF}"
         shell: bash
 
       - name: Logout from Registry 🔐

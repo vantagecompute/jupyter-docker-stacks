@@ -2,8 +2,6 @@
 # Distributed under the terms of the Modified BSD License.
 import logging
 import pathlib
-import re
-import time
 
 import pytest
 
@@ -46,6 +44,20 @@ def test_nb_group_change(container: TrackedContainer) -> None:
         command=["id", "-gn"],
     )
     assert "custom-group" in logs
+
+
+def test_nb_group_name_taken(container: TrackedContainer) -> None:
+    """Container should fail with a clear message if `NB_GROUP` is the name
+    of an existing group with a different id."""
+    logs = container.run_and_wait(
+        timeout=120,  # group/user modification is slow so give it some time
+        no_failure=False,
+        user="root",
+        environment=["NB_GID=2000", "NB_GROUP=staff"],
+        command=["id"],
+    )
+    assert "Can't create the group 'staff' with GID 2000" in logs
+    assert "already exists with GID 50" in logs
 
 
 def test_nb_user_change(container: TrackedContainer) -> None:
@@ -180,15 +192,12 @@ def test_group_add(container: TrackedContainer) -> None:
         no_warnings=False,
         user="1010:1010",
         group_add=["users"],  # Ensures write access to /home/jovyan
-        command=["bash", "-c", "id || true"],
+        command=["id"],
     )
     warnings = TrackedContainer.get_warnings(logs)
     assert len(warnings) == 1
     assert "Try setting gid=0" in warnings[0]
-    assert re.search(
-        r"uid=1010(?:\(1010\))? gid=1010(?:\(1010\))? groups=1010(?:\(1010\))?,100\(users\)",
-        logs,
-    )
+    assert "uid=1010(1010) gid=1010(1010) groups=1010(1010),100(users)" in logs
 
 
 def test_conda_dir_group_inheritance(container: TrackedContainer) -> None:

@@ -271,8 +271,8 @@ flowchart TD
     minimal-notebook --> scipy-notebook
     minimal-notebook --> r-notebook
     minimal-notebook --> julia-notebook
-    scipy-notebook --> tensorflow-notebook["tensorflow-notebook<br>+cuda variant"]
-    scipy-notebook --> pytorch-notebook["pytorch-notebook<br>+cuda12/cuda13 variants"]
+    scipy-notebook --> tensorflow-notebook
+    scipy-notebook --> pytorch-notebook["pytorch-notebook<br>+cuda13 variant"]
     scipy-notebook --> datascience-notebook
     scipy-notebook --> pyspark-notebook
     pyspark-notebook --> all-spark-notebook

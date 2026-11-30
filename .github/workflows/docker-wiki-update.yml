@@ -3,7 +3,7 @@ name: Download build history lines and manifests from GitHub artifacts and push 
 # This way we make sure we don't access wiki pages from several jobs simultaneously
 
 env:
-  PUSH_TO_REGISTRY: ${{ github.ref == 'refs/heads/main' || github.event_name == 'schedule' }}
+  PUSH_TO_WIKI: ${{ (github.repository_owner == 'jupyter' || github.repository_owner == 'mathbunnyru') && (github.ref == 'refs/heads/main' || github.event_name == 'schedule') }}
 
 on:
   workflow_call:
@@ -19,13 +19,15 @@ jobs:
     runs-on: ${{ vars.USE_SELF_HOSTED_RUNNERS == 'true' && fromJSON(vars.SELF_HOSTED_RUNS_ON || '{"group":"vantage-eng","labels":["X64"]}') || 'ubuntu-26.04' }}
     permissions:
       contents: write
-    timeout-minutes: 1
+    timeout-minutes: 5
 
     steps:
       - name: Checkout Repo ⚡️
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+          # Only the wiki checkout below needs push credentials
+          persist-credentials: false
       - name: Create dev environment 📦
         uses: ./.github/actions/create-dev-env
 
@@ -64,8 +66,8 @@ jobs:
         shell: bash
 
       - name: Push Wiki to GitHub 📤
-        if: env.PUSH_TO_REGISTRY == 'true'
-        uses: stefanzweifel/git-auto-commit-action@4a55954c782fc1ea30b9056cd3e7a2b40ca8887d # v7.2.0
+        if: env.PUSH_TO_WIKI == 'true'
+        uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7.2.1
         with:
           commit_message: "Automated wiki publish for ${{ github.sha }}"
           repository: wiki_src/

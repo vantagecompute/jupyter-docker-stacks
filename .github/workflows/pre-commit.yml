@@ -7,6 +7,11 @@ on:
       - main
   workflow_dispatch:
 
+concurrency:
+  # Only cancel in-progress jobs or runs for the current workflow - matches against branch & tags
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions: {}
 
 # Set the repository variable USE_SELF_HOSTED_RUNNERS to "true" to run every
@@ -25,14 +30,15 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set Up Python 🐍
-        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: 3.12
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
 
       - name: Install pre-commit 📦
-        run: |
-          pip install --upgrade pip
-          pip install --upgrade pre-commit
+        # Install the version pinned in requirements-dev.txt without the other dev dependencies
+        run: pip install "$(grep -o '^pre-commit==[^ ]*' requirements-dev.txt)"
 
       - name: Run pre-commit hooks ✅
         run: pre-commit run --all-files --hook-stage manual

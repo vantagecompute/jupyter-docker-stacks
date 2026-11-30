@@ -7,7 +7,7 @@ ARG ROOT_IMAGE=default_root_image
 # Ubuntu 26.04 (resolute)
 # https://hub.docker.com/_/ubuntu/tags?page=1&name=resolute
 # Referenced as a build stage, so dependabot is able to keep the version and digest up to date
-FROM ubuntu:26.04@sha256:c098726dd9b9733f3e885f8de0ef375206a311b0a317eadc40d347b1115fb944 AS default_root_image
+FROM ubuntu:26.04@sha256:d66b366dac61b575bee2aef07e9c26e8070096fbe84a3d4d3eb0da069b5d76db AS default_root_image
 
 # Micromamba is taken from the official image, pinned by digest for integrity
 # Dependabot keeps this version and digest up to date (`docker` ecosystem covers this directory)
@@ -26,12 +26,6 @@ ARG NB_GID="100"
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
 USER root
-
-# The ubuntu:26.04 image ships Canonical's Pebble service manager as a bare
-# /usr/bin/pebble (owned by no package, so apt cannot update it), built with a
-# Go toolchain that has critical CVEs. These images start with tini and
-# start.sh and never run Pebble, so remove it.
-RUN rm -f /usr/bin/pebble
 
 # Install all OS dependencies for the Server that starts
 # but lacks all features (e.g., download as all possible file formats)
@@ -54,6 +48,10 @@ RUN apt-get update --yes && \
     tini \
     wget && \
     apt-get clean && rm -rf /var/lib/apt/lists/* && \
+    # - The Ubuntu 26.04 image ships Canonical's Pebble service manager as a bare
+    #   /usr/bin/pebble, owned by no package, so `apt-get upgrade` cannot patch it.
+    #   The images start with tini and never run it, so remove it
+    rm -rf /usr/bin/pebble /var/lib/pebble && \
     echo "en_US.UTF-8 UTF-8" > /etc/locale.gen && \
     echo "C.UTF-8 UTF-8" >> /etc/locale.gen && \
     locale-gen

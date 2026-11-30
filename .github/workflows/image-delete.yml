@@ -67,21 +67,30 @@ jobs:
 
       - name: Login to Quay.io 🔐
         if: inputs.registry == 'quay' || inputs.registry == 'both'
+        env:
+          QUAY_USERNAME: ${{ secrets.QUAY_USERNAME }}
+          QUAY_TOKEN: ${{ secrets.QUAY_ROBOT_TOKEN }}
         run: |
-          skopeo login quay.io \
-            --username ${{ secrets.QUAY_USERNAME }} \
-            --password ${{ secrets.QUAY_ROBOT_TOKEN }}
+          echo "${QUAY_TOKEN}" | skopeo login quay.io \
+            --username "${QUAY_USERNAME}" \
+            --password-stdin
 
       - name: Delete tag from Docker Hub 🗑️
         if: inputs.registry == 'dockerhub' || inputs.registry == 'both'
+        env:
+          IMAGE: ${{ inputs.image }}
+          TAG: ${{ inputs.tag }}
         run: |
           skopeo delete \
-            docker://docker.io/${{ env.OWNER }}/${{ inputs.image }}:${{ inputs.tag }}
-          echo "Successfully deleted ${{ env.OWNER }}/${{ inputs.image }}:${{ inputs.tag }} from Docker Hub"
+            "docker://docker.io/${OWNER}/${IMAGE}:${TAG}"
+          echo "Successfully deleted ${OWNER}/${IMAGE}:${TAG} from Docker Hub"
 
       - name: Delete tag from Quay.io 🗑️
         if: inputs.registry == 'quay' || inputs.registry == 'both'
+        env:
+          IMAGE: ${{ inputs.image }}
+          TAG: ${{ inputs.tag }}
         run: |
           skopeo delete \
-            docker://quay.io/${{ env.OWNER }}/${{ inputs.image }}:${{ inputs.tag }}
-          echo "Successfully deleted ${{ env.OWNER }}/${{ inputs.image }}:${{ inputs.tag }} from Quay.io"
+            "docker://quay.io/${OWNER}/${IMAGE}:${TAG}"
+          echo "Successfully deleted ${OWNER}/${IMAGE}:${TAG} from Quay.io"

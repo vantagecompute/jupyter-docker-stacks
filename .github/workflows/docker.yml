@@ -16,6 +16,7 @@ on:
       - ".github/workflows/docker.yml"
       # We use local reusable workflows to make architecture clean and simple
       # https://docs.github.com/en/actions/sharing-automations/reusing-workflows
+      - ".github/workflows/contributed-recipes.yml"
       - ".github/workflows/docker-build-test-upload.yml"
       - ".github/workflows/docker-tag-merge.yml"
       - ".github/workflows/docker-tag-push-merge.yml"
@@ -42,6 +43,7 @@ on:
       - main
     paths:
       - ".github/workflows/docker.yml"
+      - ".github/workflows/contributed-recipes.yml"
       - ".github/workflows/docker-build-test-upload.yml"
       - ".github/workflows/docker-tag-merge.yml"
       - ".github/workflows/docker-tag-push-merge.yml"
@@ -67,7 +69,9 @@ on:
 concurrency:
   # Only cancel in-progress jobs or runs for the current workflow - matches against branch & tags
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  # Only fast-cancel PR runs; runs on main and scheduled runs queue instead,
+  # so an in-flight publish is never cancelled in the middle
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions: {}
 
@@ -398,6 +402,7 @@ jobs:
     uses: ./.github/workflows/docker-tag-push-merge.yml
     permissions:
       contents: read
+      id-token: write
       packages: write
     with:
       image: ${{ matrix.image }}
@@ -456,6 +461,7 @@ jobs:
     uses: ./.github/workflows/docker-tag-push-merge.yml
     permissions:
       contents: read
+      id-token: write
       packages: write
     with:
       image: ${{ matrix.image }}

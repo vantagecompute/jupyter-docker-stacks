@@ -3,7 +3,6 @@ name: Download a parent image, build a new one, and test it; upload the image, t
 env:
   REGISTRY: ghcr.io
   OWNER: ${{ github.repository_owner }}
-  ROOT_IMAGE: ubuntu:26.04
   PYTHON_VERSION: "3.14"
 
 on:
@@ -74,11 +73,6 @@ jobs:
           platform: ${{ inputs.platform }}
           variant: ${{ inputs.parent-variant }}
 
-      - name: Pull base ubuntu image 📥
-        if: inputs.parent-image == ''
-        run: docker pull ${{ env.ROOT_IMAGE }}
-        shell: bash
-
       - name: Build image 🛠
         run: |
           docker build \
@@ -87,7 +81,6 @@ jobs:
             images/${{ inputs.image }}/${{ inputs.variant != 'default' && inputs.variant || '.' }}/ \
             --build-arg REGISTRY=${{ env.REGISTRY }} \
             --build-arg OWNER=${{ env.OWNER }} \
-            --build-arg ROOT_IMAGE=${{ env.ROOT_IMAGE }} \
             --build-arg PYTHON_VERSION=${{ env.PYTHON_VERSION }}
         env:
           DOCKER_BUILDKIT: 1
@@ -126,13 +119,16 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: /tmp/jupyter/manifests/${{ inputs.platform }}-${{ inputs.variant }}-${{ inputs.image }}-${{ steps.hash.outputs.tag }}.md
-          retention-days: 3
+          # Manifests and build history lines are tiny text files,
+          # and they are the only durable record of what was published,
+          # so keep them much longer than the image tars
+          retention-days: 30
           archive: false
       - name: Upload build history line 💾
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: /tmp/jupyter/hist_lines/${{ inputs.platform }}-${{ inputs.variant }}-${{ inputs.image }}-${{ steps.hash.outputs.tag }}.txt
-          retention-days: 3
+          retention-days: 30
           archive: false
 
       - name: Save image as a tar for later use 💾
