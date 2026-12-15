@@ -11,19 +11,18 @@ LABEL maintainer="Jupyter Project <jupyter@googlegroups.com>"
 # Fix: https://github.com/koalaman/shellcheck/wiki/SC3014
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
-# Stable TensorFlow does not publish Python 3.14 wheels yet, so use nightly by default.
-# Override these args once stable TensorFlow catches up.
-ARG TENSORFLOW_PACKAGE=tf-nightly
-ARG TENSORFLOW_CPU_PACKAGE=tf-nightly-cpu
+ARG TENSORFLOW_PACKAGE=tensorflow
+ARG TENSORFLOW_CPU_PACKAGE=tensorflow-cpu
 RUN mamba install --yes \
-    'jupyter-server-proxy' && \
+    'jupyter-server-proxy' \
+    'protobuf>=6.33.5,<7' && \
     mamba clean --all -f -y && \
     fix-permissions "${CONDA_DIR}" && \
     fix-permissions "/home/${NB_USER}"
 
 # Install tensorflow with pip, on x86_64 use the CPU-only wheel.
 RUN [[ $(uname -m) = x86_64 ]] && TF_PACKAGE="${TENSORFLOW_CPU_PACKAGE}" || TF_PACKAGE="${TENSORFLOW_PACKAGE}" && \
-    pip install -v --no-cache-dir --pre \
+    pip install -v --no-cache-dir \
     "${TF_PACKAGE}" && \
     fix-permissions "${CONDA_DIR}" && \
     fix-permissions "/home/${NB_USER}"
