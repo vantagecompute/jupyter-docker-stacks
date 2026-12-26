@@ -82,8 +82,8 @@ jobs:
             -H "anthropic-version: 2026-10-21" \
             -H "anthropic-beta: managed-agents-2026-04-01" \
             -H "content-type: application/json" \
-            --data "$payload")" || { fail "the Claude API refused the session"; }
+            --data "$payload")" || { echo "$response"; fail "the Claude API refused the session"; }
 
           session="$(jq -r '.id // empty' <<<"$response" 2>/dev/null || true)"
-          [ -n "$session" ] || { fail "no session id in the response"; }
+          [ -n "$session" ] || { echo "$response"; fail "no session id in the response"; }
           echo "Review session: https://platform.claude.com/workspaces/${WORKSPACE}/sessions/${session}" | tee -a "$GITHUB_STEP_SUMMARY"
